@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--bg2:#141720;--bg3:#1c2030;--surface:#222638;--surface2:#2a3048;
+  --border:#2e3550;--border2:#3d4a6e;
+  --text:#e8eaf2;--text2:#9ba3bf;--text3:#5c6480;
+  --blue:#4f8ef7;--blue2:#2d5fcb;--teal:#35c4a0;--amber:#f4b942;--coral:#f47060;--purple:#9b7ef8;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;padding:0}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+.header{padding:20px 28px 16px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:14px}
+.logo{width:32px;height:32px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.header-text h1{font-size:15px;font-weight:500;color:var(--text)}
+.header-text p{font-size:12px;color:var(--text3);margin-top:2px}
+.badge-row{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.badge{font-size:10px;font-family:var(--mono);padding:3px 8px;border-radius:4px;border:0.5px solid;font-weight:500}
+.badge-blue{background:rgba(79,142,247,.12);border-color:rgba(79,142,247,.35);color:var(--blue)}
+.badge-teal{background:rgba(53,196,160,.12);border-color:rgba(53,196,160,.35);color:var(--teal)}
+.badge-purple{background:rgba(155,126,248,.12);border-color:rgba(155,126,248,.35);color:var(--purple)}
+.badge-amber{background:rgba(244,185,66,.12);border-color:rgba(244,185,66,.35);color:var(--amber)}
+
+.main{display:grid;grid-template-columns:260px 1fr;overflow:hidden;height:calc(100vh - 69px)}
+
+/* ── Left Panel ── */
+.left{border-right:0.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel-head{padding:14px 16px 10px;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;border-bottom:0.5px solid var(--border)}
+.schema-list{flex:1;overflow-y:auto;padding:8px}
+.schema-list::-webkit-scrollbar{width:3px}
+.schema-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.table-item{border-radius:6px;margin-bottom:4px;overflow:hidden;border:0.5px solid transparent;transition:border-color .2s}
+.table-item:hover{border-color:var(--border)}
+.table-header{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;user-select:none}
+.table-icon{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0}
+.table-name{font-size:12px;font-weight:500;flex:1}
+.table-count{font-size:10px;color:var(--text3);font-family:var(--mono)}
+.chevron{font-size:9px;color:var(--text3);transition:transform .2s}
+.table-item.open .chevron{transform:rotate(90deg)}
+.table-item.open{border-color:var(--border)}
+.table-fields{padding:0 8px 8px 36px;display:none}
+.table-item.open .table-fields{display:block}
+.field-row{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:11px}
+.field-name{color:var(--text2);font-family:var(--mono);font-size:10px}
+.field-type{color:var(--text3);font-family:var(--mono);font-size:9px}
+.field-pk{color:var(--amber);font-size:8px;font-weight:600;border:0.5px solid rgba(244,185,66,.4);border-radius:2px;padding:0 2px}
+.field-fk{color:var(--blue);font-size:8px;font-weight:600;border:0.5px solid rgba(79,142,247,.4);border-radius:2px;padding:0 2px}
+
+.query-examples{padding:8px;border-top:0.5px solid var(--border)}
+.example-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-weight:500;padding:6px 2px 6px}
+.example-chip{display:flex;align-items:flex-start;gap:6px;padding:7px 9px;border-radius:6px;border:0.5px solid var(--border);margin-bottom:4px;cursor:pointer;transition:all .15s;background:var(--bg2)}
+.example-chip:hover{border-color:var(--blue);background:rgba(79,142,247,.06)}
+.chip-icon{flex-shrink:0;font-size:11px;margin-top:1px}
+.chip-text{font-size:11px;color:var(--text2);line-height:1.4}
+
+/* ── Right Panel ── */
+.right{display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);padding:0 20px;gap:0}
+.tab{padding:12px 16px;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-0.5px;transition:all .15s;white-space:nowrap}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab:hover:not(.active){color:var(--text2)}
+
+.tab-pane{display:none;flex:1;overflow-y:auto;flex-direction:column}
+.tab-pane.active{display:flex}
+
+/* ── Chat Tab ── */
+.chat-area{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.chat-area::-webkit-scrollbar{width:3px}
+.chat-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg-avatar{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;margin-top:2px}
+.msg-body{flex:1;min-width:0}
+.msg-meta{font-size:10px;color:var(--text3);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.msg-tag{font-size:9px;padding:1px 5px;border-radius:3px}
+.msg-text{font-size:13px;line-height:1.6;color:var(--text)}
+.msg-code{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:12px 14px;margin-top:8px;font-family:var(--mono);font-size:11px;line-height:1.7;color:#c8d0f0;overflow-x:auto;white-space:pre}
+.sql-kw{color:#9b7ef8}
+.sql-fn{color:#4f8ef7}
+.sql-str{color:#f4b942}
+.sql-num{color:#35c4a0}
+.sql-cm{color:#5c6480}
+.msg-result{margin-top:10px;background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;overflow:hidden}
+.result-head{padding:8px 12px;border-bottom:0.5px solid var(--border);font-size:10px;color:var(--teal);font-family:var(--mono);display:flex;align-items:center;gap:6px}
+.result-table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--mono)}
+.result-table th{padding:6px 12px;color:var(--text3);font-weight:500;text-align:left;border-bottom:0.5px solid var(--border)}
+.result-table td{padding:5px 12px;color:var(--text2);border-bottom:0.5px solid rgba(46,53,80,.5)}
+.result-table tr:last-child td{border:none}
+.result-table tr:hover td{background:var(--bg3)}
+
+.rag-trace{margin-top:10px;background:rgba(155,126,248,.05);border:0.5px solid rgba(155,126,248,.25);border-radius:8px;padding:10px 12px}
+.rag-title{font-size:10px;color:var(--purple);font-weight:500;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.rag-steps{display:flex;gap:0;flex-wrap:wrap}
+.rag-step{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text3);font-family:var(--mono)}
+.rag-step-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.rag-arrow{color:var(--border2);margin:0 4px}
+
+.chat-input-area{padding:12px 20px 16px;border-top:0.5px solid var(--border)}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-input{flex:1;background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--sans);font-size:13px;resize:none;line-height:1.5;outline:none;transition:border-color .15s;min-height:38px;max-height:100px}
+.chat-input:focus{border-color:var(--blue)}
+.send-btn{background:var(--blue2);border:none;border-radius:7px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;transition:all .15s;flex-shrink:0;font-size:14px}
+.send-btn:hover{background:var(--blue);transform:scale(1.05)}
+.send-btn:active{transform:scale(.97)}
+
+/* ── Architecture Tab ── */
+.arch-view{padding:20px;flex:1}
+.arch-section{margin-bottom:24px}
+.arch-title{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.pipeline-flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;row-gap:12px}
+.pipe-node{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pipe-arrow{color:var(--border2);padding:0 6px;font-size:13px;flex-shrink:0}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metric-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+.metric-val{font-size:22px;font-weight:600;font-family:var(--mono);margin-bottom:3px}
+.metric-label{font-size:10px;color:var(--text3)}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.scenario-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.scenario-card{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px}
+.scenario-icon{width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.scenario-name{font-size:12px;font-weight:500;margin-bottom:2px}
+.scenario-desc{font-size:10px;color:var(--text3);line-height:1.4}
+
+/* ── Retrieval Tab ── */
+.retrieval-view{padding:20px;flex:1;display:flex;flex-direction:column;gap:16px}
+.ret-section-title{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.recall-bar-wrap{background:var(--bg3);border:0.5px solid var(--border);border-radius:10px;padding:14px 16px}
+.recall-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+.recall-track{height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;display:flex}
+.recall-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.recall-legend{display:flex;gap:16px;margin-top:8px;font-size:10px;color:var(--text3)}
+.legend-dot{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
+.retrieval-pipeline{display:flex;flex-direction:column;gap:6px}
+.ret-step{display:flex;align-items:center;gap:12px;background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:10px 14px}
+.ret-step-num{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0;font-family:var(--mono)}
+.ret-step-body{flex:1}
+.ret-step-name{font-size:12px;font-weight:500;margin-bottom:2px}
+.ret-step-desc{font-size:10px;color:var(--text3)}
+.ret-step-badge{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;border:0.5px solid;white-space:nowrap}
+
+/* ── Scroll ── */
+.tab-pane{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+
+/* ── Typing animation ── */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cursor{display:inline-block;width:7px;height:13px;background:var(--blue);border-radius:1px;animation:blink 1s step-end infinite;vertical-align:middle;margin-left:2px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .25s ease both}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">⚡</div>
+  <div class="header-text">
+    <h1>智能 SQL 分析助手</h1>
+    <p>Natural Language → SQL · RAG-Powered · DeepSeek / Claude</p>
+  </div>
+  <div class="badge-row">
+    <span class="badge badge-blue">LangChain</span>
+    <span class="badge badge-teal">RAG</span>
+    <span class="badge badge-purple">FAISS</span>
+    <span class="badge badge-amber">MySQL</span>
+  </div>
+</div>
+
+<div class="main">
+<!-- Left: Schema Panel -->
+<div class="left">
+  <div class="panel-head">数据库 Schema · 5 Tables</div>
+  <div class="schema-list" id="schemaList"></div>
+  <div class="query-examples">
+    <div class="example-label">示例问法</div>
+    <div id="exampleChips"></div>
+  </div>
+</div>
+
+<!-- Right: Content -->
+<div class="right">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('chat')">💬 NL → SQL 对话</div>
+    <div class="tab" onclick="switchTab('arch')">🏗️ 系统架构</div>
+    <div class="tab" onclick="switchTab('retrieval')">🔍 RAG 检索</div>
+  </div>
+
+  <!-- Chat Tab -->
+  <div class="tab-pane active" id="tab-chat">
+    <div class="chat-area" id="chatArea"></div>
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" placeholder="用自然语言提问，例如：上个月各品类的销售额是多少？" rows="1" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Architecture Tab -->
+  <div class="tab-pane" id="tab-arch">
+    <div class="arch-view">
+      <div class="arch-section">
+        <div class="arch-title">端到端处理流水线</div>
+        <div class="pipeline-flow" id="pipelineFlow"></div>
+      </div>
+      <div class="arch-section">
+        <div class="arch-title">核心指标</div>
+        <div class="metric-grid" id="metricGrid"></div>
+      </div>
+      <div class="arch-section">
+        <div class="arch-title">覆盖查询场景 · 8 种</div>
+        <div class="scenario-grid" id="scenarioGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retrieval Tab -->
+  <div class="tab-pane" id="tab-retrieval">
+    <div class="retrieval-view">
+      <div>
+        <div class="ret-section-title">召回率对比</div>
+        <div class="recall-bar-wrap">
+          <div class="recall-label">
+            <span style="color:var(--text2)">Baseline</span>
+            <span style="font-family:var(--mono);color:var(--coral)">65%</span>
+          </div>
+          <div class="recall-track">
+            <div class="recall-fill" style="width:65%;background:var(--coral);opacity:.6"></div>
+          </div>
+          <div class="recall-label" style="margin-top:10px">
+            <span style="color:var(--text2)">混合检索 + 重排序</span>
+            <span style="font-family:var(--mono);color:var(--teal)">88%</span>
+          </div>
+          <div class="recall-track">
+            <div class="recall-fill" style="width:88%;background:var(--teal)"></div>
+          </div>
+          <div class="recall-legend">
+            <span><span class="legend-dot" style="background:var(--coral);opacity:.7"></span>向量检索 (baseline)</span>
+            <span><span class="legend-dot" style="background:var(--teal)"></span>混合检索 + Reranker</span>
+            <span style="color:var(--teal);font-weight:500">↑ +23 pp 提升</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="ret-section-title">RAG 检索管线</div>
+        <div class="retrieval-pipeline" id="retrievalPipeline"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- .right -->
+</div><!-- .main -->
+</div><!-- .app -->
+
+<script>
+// ── Data ──
+const SCHEMA = [
+  {name:'orders', icon:'📦', color:'#4f8ef7', bg:'rgba(79,142,247,.15)', rows:'2.3M',
+    fields:[
+      {n:'order_id',t:'BIGINT',pk:true},{n:'user_id',t:'BIGINT',fk:true},
+      {n:'product_id',t:'BIGINT',fk:true},{n:'created_at',t:'DATETIME'},
+      {n:'total_amount',t:'DECIMAL'},{n:'status',t:'VARCHAR(20)'},
+      {n:'region',t:'VARCHAR(50)'}
+    ]},
+  {name:'users', icon:'👤', color:'#35c4a0', bg:'rgba(53,196,160,.15)', rows:'480K',
+    fields:[
+      {n:'user_id',t:'BIGINT',pk:true},{n:'username',t:'VARCHAR(60)'},
+      {n:'email',t:'VARCHAR(120)'},{n:'tier',t:'ENUM'},
+      {n:'register_date',t:'DATE'},{n:'city',t:'VARCHAR(60)'}
+    ]},
+  {name:'products', icon:'🛍️', color:'#9b7ef8', bg:'rgba(155,126,248,.15)', rows:'18K',
+    fields:[
+      {n:'product_id',t:'BIGINT',pk:true},{n:'name',t:'VARCHAR(120)'},
+      {n:'category',t:'VARCHAR(60)'},{n:'price',t:'DECIMAL'},
+      {n:'stock_qty',t:'INT'},{n:'supplier_id',t:'BIGINT',fk:true}
+    ]},
+  {name:'payments', icon:'💳', color:'#f4b942', bg:'rgba(244,185,66,.15)', rows:'2.1M',
+    fields:[
+      {n:'payment_id',t:'BIGINT',pk:true},{n:'order_id',t:'BIGINT',fk:true},
+      {n:'method',t:'VARCHAR(30)'},{n:'paid_at',t:'DATETIME'},
+      {n:'amount',t:'DECIMAL'},{n:'currency',t:'CHAR(3)'}
+    ]},
+  {name:'reviews', icon:'⭐', color:'#f47060', bg:'rgba(244,112,96,.15)', rows:'960K',
+    fields:[
+      {n:'review_id',t:'BIGINT',pk:true},{n:'user_id',t:'BIGINT',fk:true},
+      {n:'product_id',t:'BIGINT',fk:true},{n:'rating',t:'TINYINT'},
+      {n:'content',t:'TEXT'},{n:'created_at',t:'DATETIME'}
+    ]}
+];
+
+const EXAMPLES = [
+  {icon:'📊', text:'上个月各品类销售额排名？'},
+  {icon:'👥', text:'VIP用户平均客单价 vs 普通用户？'},
+  {icon:'⚠️', text:'库存不足且好评率>4.5的商品'},
+  {icon:'📈', text:'近6个月每月GMV趋势'},
+  {icon:'💳', text:'支付失败率最高的地区TOP5'},
+];
+
+const PIPELINE = [
+  {label:'用户问句', color:'var(--blue)', icon:'💬'},
+  {label:'问句改写', color:'var(--text3)', icon:'✏️'},
+  {label:'向量检索', color:'var(--purple)', icon:'🔍'},
+  {label:'BM25 检索', color:'var(--purple)', icon:'📑'},
+  {label:'Reranker', color:'var(--amber)', icon:'⚖️'},
+  {label:'Prompt 拼装', color:'var(--text3)', icon:'📝'},
+  {label:'LLM 生成 SQL', color:'var(--teal)', icon:'🤖'},
+  {label:'执行 & 结果', color:'var(--coral)', icon:'⚡'},
+];
+
+const METRICS = [
+  {val:'88%', label:'检索召回率', sub:'混合检索', color:'var(--teal)'},
+  {val:'<3s', label:'平均响应时间', sub:'端到端', color:'var(--blue)'},
+  {val:'92%', label:'SQL 准确率', sub:'测试集', color:'var(--purple)'},
+  {val:'↓38%', label:'幻觉率降低', sub:'反思机制', color:'var(--amber)'},
+];
+
+const SCENARIOS = [
+  {icon:'Σ', color:'var(--blue)', bg:'rgba(79,142,247,.15)', name:'聚合查询', desc:'SUM / AVG / COUNT / MAX / MIN'},
+  {icon:'⟕', color:'var(--purple)', bg:'rgba(155,126,248,.15)', name:'多表关联', desc:'JOIN across 3+ tables'},
+  {icon:'σ', color:'var(--teal)', bg:'rgba(53,196,160,.15)', name:'条件过滤', desc:'复杂 WHERE / HAVING 子句'},
+  {icon:'↑', color:'var(--coral)', bg:'rgba(244,112,96,.15)', name:'排序分页', desc:'ORDER BY + LIMIT / OFFSET'},
+  {icon:'∂', color:'var(--amber)', bg:'rgba(244,185,66,.15)', name:'子查询嵌套', desc:'相关子查询 / CTE / WITH'},
+  {icon:'△', color:'var(--blue)', bg:'rgba(79,142,247,.12)', name:'时序分析', desc:'DATE_FORMAT / DATE_DIFF / 窗口函数'},
+  {icon:'≈', color:'var(--purple)', bg:'rgba(155,126,248,.12)', name:'模糊匹配', desc:'LIKE / FULLTEXT / REGEXP'},
+  {icon:'∩', color:'var(--teal)', bg:'rgba(53,196,160,.12)', name:'集合运算', desc:'UNION / INTERSECT / EXCEPT'},
+];
+
+const RET_STEPS = [
+  {n:'01', name:'问句向量化', desc:'Embedding 模型将自然语言编码为稠密向量', color:'var(--purple)', bg:'rgba(155,126,248,.15)', badge:'FAISS / Chroma', bc:'rgba(155,126,248,.3)', tc:'var(--purple)'},
+  {n:'02', name:'稀疏检索 BM25', desc:'关键词精准匹配，捕捉术语和表名', color:'var(--blue)', bg:'rgba(79,142,247,.15)', badge:'Elasticsearch / BM25', bc:'rgba(79,142,247,.3)', tc:'var(--blue)'},
+  {n:'03', name:'结果融合 RRF', desc:'Reciprocal Rank Fusion 融合两路结果', color:'var(--amber)', bg:'rgba(244,185,66,.15)', badge:'Rank Fusion', bc:'rgba(244,185,66,.3)', tc:'var(--amber)'},
+  {n:'04', name:'Cross-Encoder 重排序', desc:'精细化语义相关度评分，过滤噪声文档', color:'var(--teal)', bg:'rgba(53,196,160,.15)', badge:'Reranker', bc:'rgba(53,196,160,.3)', tc:'var(--teal)'},
+  {n:'05', name:'元数据过滤', desc:'按表名、查询类型进行前置过滤，减少干扰', color:'var(--coral)', bg:'rgba(244,112,96,.15)', badge:'Metadata Filter', bc:'rgba(244,112,96,.3)', tc:'var(--coral)'},
+];
+
+// ── Demo chat conversations ──
+const DEMO_QA = {
+  '上个月各品类销售额排名？': {
+    thinking: ['向量化问句...', '检索相关表结构: orders, products', '召回示例: 聚合+JOIN 查询', 'Reranker 精排 → 构建 Prompt', '调用 LLM 生成 SQL'],
+    sql:`SELECT\n  p.category,\n  SUM(o.total_amount) AS gmv,\n  COUNT(o.order_id) AS order_cnt\nFROM orders o\nJOIN products p ON o.product_id = p.product_id\nWHERE o.created_at >= DATE_FORMAT(\n  DATE_SUB(NOW(), INTERVAL 1 MONTH),\n  '%Y-%m-01'\n)\nGROUP BY p.category\nORDER BY gmv DESC\nLIMIT 10;`,
+    result:{cols:['category','gmv','order_cnt'],rows:[['手机数码','¥ 8,234,120','142,890'],['服装配饰','¥ 5,671,440','312,560'],['美妆护肤','¥ 4,890,230','208,340'],['家居用品','¥ 3,245,780','196,720']]},
+    summary:'找到 4 行结果。手机数码类 GMV 最高，达 ¥823 万；服装配饰订单量最多。'
+  },
+  'VIP用户平均客单价 vs 普通用户？': {
+    thinking: ['识别对比查询模式...', '检索 users, orders 表结构', '召回条件分组聚合示例', '构建 CASE WHEN 分支 SQL'],
+    sql:`SELECT\n  CASE\n    WHEN u.tier = 'VIP' THEN 'VIP 用户'\n    ELSE '普通用户'\n  END AS user_type,\n  COUNT(DISTINCT o.user_id) AS user_cnt,\n  ROUND(SUM(o.total_amount) /\n    COUNT(o.order_id), 2) AS avg_order_value\nFROM orders o\nJOIN users u ON o.user_id = u.user_id\nWHERE o.status = 'completed'\nGROUP BY u.tier\nORDER BY avg_order_value DESC;`,
+    result:{cols:['user_type','user_cnt','avg_order_value'],rows:[['VIP 用户','28,440','¥ 892.40'],['普通用户','312,880','¥ 234.70']]},
+    summary:'VIP 用户客单价 ¥892，是普通用户 ¥235 的 3.8 倍。'
+  },
+  '库存不足且好评率>4.5的商品': {
+    thinking: ['解析多条件过滤意图...', '检索 products, reviews 表', '子查询：计算好评率', '生成 HAVING 子句'],
+    sql:`SELECT\n  p.name,\n  p.stock_qty,\n  p.category,\n  ROUND(AVG(r.rating), 2) AS avg_rating,\n  COUNT(r.review_id) AS review_cnt\nFROM products p\nJOIN reviews r ON p.product_id = r.product_id\nWHERE p.stock_qty < 50\nGROUP BY p.product_id, p.name, p.stock_qty, p.category\nHAVING avg_rating > 4.5\nORDER BY p.stock_qty ASC;`,
+    result:{cols:['name','stock_qty','avg_rating','review_cnt'],rows:[['无线降噪耳机 Pro','3','4.83','2,341'],['便携充电宝 20K','12','4.71','1,892'],['智能手环 v4','28','4.65','3,120']]},
+    summary:'共 3 款高口碑低库存商品，建议优先补货"无线降噪耳机 Pro"（库存仅 3 件）。'
+  },
+};
+
+// ── Render Schema ──
+function renderSchema(){
+  const list = document.getElementById('schemaList');
+  list.innerHTML = SCHEMA.map((t,i)=>`
+    <div class="table-item" id="ti-${i}">
+      <div class="table-header" onclick="toggleTable(${i})">
+        <div class="table-icon" style="background:${t.bg};color:${t.color}">${t.icon}</div>
+        <span class="table-name" style="color:${t.color}">${t.name}</span>
+        <span class="table-count">${t.rows}</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="table-fields">
+        ${t.fields.map(f=>`
+          <div class="field-row">
+            <span class="field-name">${f.n}</span>
+            <span class="field-type">${f.t}</span>
+            ${f.pk?'<span class="field-pk">PK</span>':''}
+            ${f.fk?'<span class="field-fk">FK</span>':''}
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  // chips
+  const chips = document.getElementById('exampleChips');
+  chips.innerHTML = EXAMPLES.map(e=>`
+    <div class="example-chip" onclick="useExample('${e.text}')">
+      <span class="chip-icon">${e.icon}</span>
+      <span class="chip-text">${e.text}</span>
+    </div>`).join('');
+}
+
+function toggleTable(i){
+  document.getElementById('ti-'+i).classList.toggle('open');
+}
+
+// ── Render Architecture ──
+function renderArch(){
+  // pipeline
+  const pf = document.getElementById('pipelineFlow');
+  pf.innerHTML = PIPELINE.map((p,i)=>`
+    <div class="pipe-node" style="border-color:${p.color}22;background:${p.color}0d">
+      <span>${p.icon}</span>
+      <span style="color:${p.color}">${p.label}</span>
+    </div>
+    ${i<PIPELINE.length-1?'<span class="pipe-arrow">→</span>':''}`).join('');
+
+  // metrics
+  document.getElementById('metricGrid').innerHTML = METRICS.map(m=>`
+    <div class="metric-card">
+      <div class="metric-val" style="color:${m.color}">${m.val}</div>
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-sub">${m.sub}</div>
+    </div>`).join('');
+
+  // scenarios
+  document.getElementById('scenarioGrid').innerHTML = SCENARIOS.map(s=>`
+    <div class="scenario-card">
+      <div class="scenario-icon" style="background:${s.bg};color:${s.color};font-family:var(--mono);font-weight:600">${s.icon}</div>
+      <div>
+        <div class="scenario-name">${s.name}</div>
+        <div class="scenario-desc">${s.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Render Retrieval ──
+function renderRetrieval(){
+  document.getElementById('retrievalPipeline').innerHTML = RET_STEPS.map(s=>`
+    <div class="ret-step">
+      <div class="ret-step-num" style="background:${s.bg};color:${s.color}">${s.n}</div>
+      <div class="ret-step-body">
+        <div class="ret-step-name">${s.name}</div>
+        <div class="ret-step-desc">${s.desc}</div>
+      </div>
+      <div class="ret-step-badge" style="border-color:${s.bc};color:${s.tc};background:${s.bg}">${s.badge}</div>
+    </div>`).join('');
+}
+
+// ── Tab switching ──
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const tabs=['chat','arch','retrieval'];
+    t.classList.toggle('active', tabs[i]===name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ── Chat ──
+const chatArea = document.getElementById('chatArea');
+
+function addMsg(role, content){
+  const el = document.createElement('div');
+  el.className = 'msg fade-in';
+  const isUser = role==='user';
+  el.innerHTML = `
+    <div class="msg-avatar" style="background:${isUser?'rgba(79,142,247,.2)':'rgba(53,196,160,.2)'};color:${isUser?'var(--blue)':'var(--teal)'}">
+      ${isUser?'U':'AI'}
+    </div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span>${isUser?'你':'SQL 助手'}</span>
+        ${isUser?'':'<span class="msg-tag badge badge-teal">RAG · DeepSeek</span>'}
+      </div>
+      <div class="msg-content">${content}</div>
+    </div>`;
+  chatArea.appendChild(el);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return el;
+}
+
+function syntaxHL(sql){
+  const kws = ['SELECT','FROM','JOIN','WHERE','GROUP BY','ORDER BY','HAVING','LIMIT','ON','AND','OR','AS','CASE','WHEN','THEN','ELSE','END','DISTINCT','LEFT','INNER','COUNT','SUM','AVG','MAX','MIN','ROUND','DATE_FORMAT','DATE_SUB','DATE_ADD','INTERVAL','MONTH','NOT','IN','IS','NULL','BETWEEN','LIKE'];
+  let s = sql.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  kws.forEach(k=>{
+    s = s.replace(new RegExp('\\b'+k+'\\b','g'), `<span class="sql-kw">${k}</span>`);
+  });
+  s = s.replace(/'([^']*)'/g, `<span class="sql-str">'$1'</span>`);
+  s = s.replace(/\b(\d+)\b/g, `<span class="sql-num">$1</span>`);
+  s = s.replace(/(--[^\n]*)/g, `<span class="sql-cm">$1</span>`);
+  return s;
+}
+
+async function sendMessage(){
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value='';
+
+  addMsg('user',`<span class="msg-text">${q}</span>`);
+
+  const demo = DEMO_QA[q] || null;
+
+  // Thinking bubble
+  const thinkEl = addMsg('ai','<span class="msg-text" id="thinking-text"><span class="cursor"></span></span>');
+  const thinkDiv = thinkEl.querySelector('#thinking-text');
+
+  const steps = demo ? demo.thinking : ['向量化问句...','检索相关表结构...','召回相似示例...','构建 Prompt...','生成 SQL...'];
+  for(let i=0;i<steps.length;i++){
+    await sleep(340);
+    thinkDiv.innerHTML = `<span style="color:var(--text3);font-size:12px;font-family:var(--mono)">⟳ ${steps[i]}</span><span class="cursor"></span>`;
+  }
+
+  await sleep(400);
+
+  // Remove thinking, add real response
+  thinkEl.remove();
+
+  if(demo){
+    const ragTrace = `
+      <div class="rag-trace">
+        <div class="rag-title">⚙️ RAG 追踪</div>
+        <div class="rag-steps">
+          ${steps.map((s,i)=>`
+            <span class="rag-step">
+              <span class="rag-step-dot" style="background:var(--teal)"></span>
+              <span>${s.replace('...','')}</span>
+              ${i<steps.length-1?'<span class="rag-arrow">→</span>':''}
+            </span>`).join('')}
+        </div>
+      </div>`;
+
+    const resultRows = demo.result.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+    const resultCols = demo.result.cols.map(c=>`<th>${c}</th>`).join('');
+
+    const content = `
+      <span class="msg-text">${demo.summary}</span>
+      <div class="msg-code">${syntaxHL(demo.sql)}</div>
+      <div class="msg-result">
+        <div class="result-head">✓ 执行成功 · ${demo.result.rows.length} 行结果</div>
+        <table class="result-table">
+          <thead><tr>${resultCols}</tr></thead>
+          <tbody>${resultRows}</tbody>
+        </table>
+      </div>
+      ${ragTrace}`;
+    addMsg('ai', content);
+  } else {
+    const content = `
+      <span class="msg-text">该问句已解析，正在基于当前 Schema 生成 SQL……</span>
+      <div class="msg-code">${syntaxHL('SELECT *\nFROM orders\nWHERE -- 根据您的问题动态生成\nLIMIT 100;')}</div>
+      <div class="rag-trace">
+        <div class="rag-title">💡 提示</div>
+        <div style="font-size:11px;color:var(--text3)">试试左侧"示例问法"中的问题查看完整演示流程</div>
+      </div>`;
+    addMsg('ai', content);
+  }
+}
+
+function useExample(text){
+  document.getElementById('chatInput').value = text;
+  switchTab('chat');
+  sendMessage();
+}
+
+function handleKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// ── Init ──
+renderSchema();
+renderArch();
+renderRetrieval();
+
+// Welcome message
+(async()=>{
+  await sleep(300);
+  addMsg('ai',`<span class="msg-text">你好！我是智能 SQL 分析助手 🤖<br><br>
+    基于 <strong style="color:var(--purple)">RAG（检索增强生成）</strong> 架构，我能将自然语言问句转化为高质量 SQL，覆盖 5 张业务表、8 种查询场景。<br><br>
+    试试左侧的示例问法，或直接输入你的问题 ↓</span>`);
+})();
+</script>
+</body>
+</html>
