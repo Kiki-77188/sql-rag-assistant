@@ -68,7 +68,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone https://github.com/your-username/sql-rag-assistant.git
+git clone https://github.com/Kiki-77188/sql-rag-assistant.git
 cd sql-rag-assistant
 ```
 
